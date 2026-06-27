@@ -348,6 +348,18 @@ function generateReceiptArray($patient_id, $encounter = 0, $billtime = '')
         $aReceipt['_adjusts'][] = $arow;
     }
 
+    // Batch-collect product tax rows to avoid N+1 queries.
+    $tax_by_ndc_prod = [];
+    $tres = sqlStatement(
+        "SELECT ndc_info, SUM(fee) AS fee FROM billing WHERE " .
+        "pid = ? AND encounter = ? AND code_type = 'TAX' AND activity = 1 AND ndc_info LIKE 'P:%' " .
+        "GROUP BY ndc_info",
+        [$patient_id, $encounter]
+    );
+    while ($trow = sqlFetchArray($tres)) {
+        $tax_by_ndc_prod[$trow['ndc_info']] = $trow['fee'];
+    }
+
     // Product sales
     $inres = sqlStatement(
         "SELECT s.sale_id, s.sale_date, s.fee, s.billed, " .
@@ -365,12 +377,7 @@ function generateReceiptArray($patient_id, $encounter = 0, $billtime = '')
         if ($tmpname !== $inrow['selector']) {
             $tmpname .= ' / ' . $inrow['selector'];
         }
-        $taxrow = sqlQuery(
-            "SELECT SUM(fee) AS fee FROM billing WHERE " .
-            "pid = ? AND encounter = ? AND code_type = 'TAX' AND activity = 1 AND ndc_info = ?",
-            [$patient_id, $encounter, 'P:' . $inrow['sale_id']]
-        );
-        $tax = $taxrow['fee'];
+        $tax = $tax_by_ndc_prod['P:' . $inrow['sale_id']] ?? 0;
         receiptArrayDetailLine(
             $aReceipt,
             'PROD',
@@ -385,6 +392,18 @@ function generateReceiptArray($patient_id, $encounter = 0, $billtime = '')
         if (!empty($inrow['user'])) {
             $aReceipt['cashier'] = $inrow['user'];
         }
+    }
+
+    // Batch-collect service tax rows to avoid N+1 queries.
+    $tax_by_ndc_svc = [];
+    $tres = sqlStatement(
+        "SELECT ndc_info, SUM(fee) AS fee FROM billing WHERE " .
+        "pid = ? AND encounter = ? AND code_type = 'TAX' AND activity = 1 AND ndc_info LIKE 'S:%' " .
+        "GROUP BY ndc_info",
+        [$patient_id, $encounter]
+    );
+    while ($trow = sqlFetchArray($tres)) {
+        $tax_by_ndc_svc[$trow['ndc_info']] = $trow['fee'];
     }
 
     // Service items. Use short code description when available.
@@ -405,12 +424,7 @@ function generateReceiptArray($patient_id, $encounter = 0, $billtime = '')
             continue;
         }
         $code_text = empty($inrow['code_text_short']) ? $inrow['code_text'] : $inrow['code_text_short'];
-        $taxrow = sqlQuery(
-            "SELECT SUM(fee) AS fee FROM billing WHERE " .
-            "pid = ? AND encounter = ? AND code_type = 'TAX' AND activity = 1 AND ndc_info = ?",
-            [$patient_id, $encounter, 'S:' . $inrow['id']]
-        );
-        $tax = $taxrow['fee'];
+        $tax = $tax_by_ndc_svc['S:' . $inrow['id']] ?? 0;
         receiptArrayDetailLine(
             $aReceipt,
             $inrow['code_type'],
