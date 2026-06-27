@@ -4,6 +4,7 @@ namespace OpenEMR\RestControllers\Subscriber;
 
 use OpenEMR\Common\Http\HttpRestRequest;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
@@ -54,8 +55,19 @@ class CORSListener implements EventSubscriberInterface
         // we could tighten things up by restricting confidential clients to not have CORS, but that limits us
         // @TODO: review security implications if we need to tighten this up
         $origins = $request->getHeader('Origin');
-        $response->headers->set("Access-Control-Allow-Origin", $origins[0]);
+        $origin = $origins[0] ?? '';
+        if ($this->isOriginAllowed($origin, $request)) {
+            $response->headers->set("Access-Control-Allow-Origin", $origin);
+        }
         $event->setResponse($response);
+    }
+
+    private function isOriginAllowed(string $origin, Request $request): bool
+    {
+        $allowedOrigins = [
+            $request->getSchemeAndHttpHost()
+        ];
+        return in_array($origin, $allowedOrigins, true);
     }
 
     private function getInitialResponse(HttpRestRequest $request): Response
@@ -64,13 +76,15 @@ class CORSListener implements EventSubscriberInterface
         // Implementation details would depend on the specific requirements of the application.
         // For example, you might want to return a default response or an error response.
         $response = new Response('', Response::HTTP_OK, [
-            'Access-Control-Allow-Credentials' => 'true',
             "Access-Control-Allow-Headers" => "origin, authorization, accept, content-type, content-encoding, x-requested-with",
-            "Access-Control-Allow-Methods", "GET, HEAD, POST, PUT, DELETE, PATCH, TRACE, OPTIONS"
+            "Access-Control-Allow-Methods" => "GET, HEAD, POST, PUT, DELETE, PATCH, TRACE, OPTIONS"
         ]);
         $origins = $request->getHeader('Origin');
-        // TODO: @adunsulag should we allow all origins or just the first one?
-        $response->headers->set("Access-Control-Allow-Origin", $origins[0]);
+        $origin = $origins[0] ?? '';
+        if ($this->isOriginAllowed($origin, $request)) {
+            $response->headers->set("Access-Control-Allow-Origin", $origin);
+            $response->headers->set('Access-Control-Allow-Credentials', 'true');
+        }
         $response->setContent('');
         $response->setStatusCode(Response::HTTP_OK);
         return $response;
