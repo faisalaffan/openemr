@@ -177,9 +177,9 @@ if ($saveError === null && isset($_POST["mode"])) {
         $params[] = $payment_id;
         sqlStatement($query, $params);
         //===============================================================================
-        $CountIndexAbove = $_REQUEST['CountIndexAbove'];
-        $CountIndexBelow = $_REQUEST['CountIndexBelow'];
-        $hidden_patient_code = $_REQUEST['hidden_patient_code'];
+        $CountIndexAbove = (int) ($_REQUEST['CountIndexAbove'] ?? 0);
+        $CountIndexBelow = (int) ($_REQUEST['CountIndexBelow'] ?? 0);
+        $hidden_patient_code = $_REQUEST['hidden_patient_code'] ?? '';
         $user_id = $session->get('authUserID');
         $created_time = date('Y-m-d H:i:s');
         //==================================================================
