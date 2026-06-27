@@ -51,7 +51,7 @@ class CcdaNewpatientImport extends Command
         }
 
         // get around a large ccda data array
-        ini_set("memory_limit", -1);
+        ini_set("memory_limit", "512M");
 
 
 
