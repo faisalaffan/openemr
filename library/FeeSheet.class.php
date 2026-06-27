@@ -833,6 +833,32 @@ class FeeSheet
         $insufficient = 0;
         $expiredlots = false;
         if (is_array($prod)) {
+            // Batch load existing sale data to avoid N+1 queries.
+            $sale_rows = [];
+            $sale_ids = [];
+            foreach ($prod as $iter) {
+                if (!empty($iter['billed']) || !empty($iter['del'])) {
+                    continue;
+                }
+                $sale_id = empty($iter['sale_id']) ? 0 : intval($iter['sale_id']);
+                if ($sale_id) {
+                    $sale_ids[] = $sale_id;
+                }
+            }
+            if (!empty($sale_ids)) {
+                $placeholders = implode(',', array_fill(0, count($sale_ids), '?'));
+                $res = sqlStatement(
+                    "SELECT ds.sale_id, ds.quantity, ds.inventory_id, di.on_hand, di.warehouse_id " .
+                    "FROM drug_sales AS ds " .
+                    "LEFT JOIN drug_inventory AS di ON di.inventory_id = ds.inventory_id " .
+                    "WHERE ds.sale_id IN ($placeholders)",
+                    $sale_ids
+                );
+                while ($row = sqlFetchArray($res)) {
+                    $sale_rows[$row['sale_id']] = $row;
+                }
+            }
+
             foreach ($prod as $iter) {
                 if (!empty($iter['billed'])) {
                     continue;
@@ -852,11 +878,7 @@ class FeeSheet
 
                         // If the item is already in the database...
                 if ($sale_id) {
-                    $query = "SELECT ds.quantity, ds.inventory_id, di.on_hand, di.warehouse_id " .
-                    "FROM drug_sales AS ds " .
-                    "LEFT JOIN drug_inventory AS di ON di.inventory_id = ds.inventory_id " .
-                    "WHERE ds.sale_id = ?";
-                    $dirow = sqlQuery($query, [$sale_id]);
+                    $dirow = $sale_rows[$sale_id] ?? [];
                     // There's no inventory ID when this is a non-dispensible product (i.e. no inventory).
                     if (!empty($dirow['inventory_id'])) {
                         if ($warehouse_id && $warehouse_id != $dirow['warehouse_id']) {
@@ -943,6 +965,31 @@ class FeeSheet
         $cod0 = ''; // takes the code of the first fee type code type entry from the fee sheet, against which the copay is posted
         $mod0 = ''; // takes the modifier of the first fee type code type entry from the fee sheet, against which the copay is posted
 
+        // Batch load existing copay ar_activity amounts to avoid N+1 queries.
+        $copay_pay_amounts = [];
+        $copay_ids = [];
+        if (is_array($bill)) {
+            foreach ($bill as $iter) {
+                if (!empty($iter['billed'])) {
+                    continue;
+                }
+                $id = $iter['id'] ?? null;
+                if (($iter['code_type'] ?? '') == 'COPAY' && $id) {
+                    $copay_ids[] = $id;
+                }
+            }
+        }
+        if (!empty($copay_ids)) {
+            $placeholders = implode(',', array_fill(0, count($copay_ids), '?'));
+            $res = sqlStatement(
+                "SELECT session_id, pay_amount FROM ar_activity WHERE pid = ? AND encounter = ? AND session_id IN ($placeholders)",
+                array_merge([$this->pid, $this->encounter], $copay_ids)
+            );
+            while ($row = sqlFetchArray($res)) {
+                $copay_pay_amounts[$row['session_id']] = $row['pay_amount'];
+            }
+        }
+
         if (is_array($bill)) {
             foreach ($bill as $iter) {
                         // Skip disabled (billed) line items.
@@ -986,10 +1033,7 @@ class FeeSheet
                     if ($id) {
                         // editing copay in ar_session
                         $session_id = $id;
-                        $res_amount = sqlQuery(
-                            "SELECT pay_amount FROM ar_activity WHERE pid = ? AND encounter = ? AND session_id = ?",
-                            [$this->pid, $this->encounter, $session_id]
-                        );
+                        $res_amount = ['pay_amount' => $copay_pay_amounts[$session_id] ?? null];
                         if ($fee != $res_amount['pay_amount']) {
                             sqlStatement(
                                 "UPDATE ar_session SET user_id = ?, pay_total = ?, modified_time = now(), " .
