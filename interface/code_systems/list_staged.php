@@ -239,7 +239,7 @@ if (is_dir($mainPATH)) {
                 // Just in case same filename is released on different release dates, best to actually include the md5sum in the query itself.
                 // (and if a hit, then it is a pass)
                 // (even if two duplicate files that are in different releases, will still work since chooses most recent)
-                $file_checksum = md5(file_get_contents($file));
+                $file_checksum = md5_file($file);
                 $sqlReturn = sqlQuery($qry_str, [$db, basename($file), $file_checksum]);
 
                 if (!empty($sqlReturn)) {
