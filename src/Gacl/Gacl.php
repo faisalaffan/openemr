@@ -65,10 +65,10 @@ class Gacl {
      */
 
     /** Caches queries if true */
-    protected bool $_caching = FALSE;
+    protected bool $_caching = TRUE;
 
     /** Force cache to expire */
-    protected bool $_force_cache_expire = TRUE;
+    protected bool $_force_cache_expire = FALSE;
 
     /** The directory for cache file to eb written (ensure write permission are set) */
     private string $_cache_dir = '/tmp/phpgacl_cache'; // NO trailing slash
