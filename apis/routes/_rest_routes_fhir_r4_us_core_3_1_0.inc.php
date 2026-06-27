@@ -401,11 +401,13 @@ return [
         return $return;
     },
     "GET /fhir/Location" => function (HttpRestRequest $request) {
+        RestConfig::request_authorization_check($request, "patients", "demo");
         $return = (new FhirLocationRestController($request))->getAll($request->getQueryParams(), $request->getPatientUUIDString());
 
         return $return;
     },
     "GET /fhir/Location/:uuid" => function ($uuid, HttpRestRequest $request) {
+        RestConfig::request_authorization_check($request, "patients", "demo");
         $return = (new FhirLocationRestController($request))->getOne($uuid, $request->getPatientUUIDString());
 
         return $return;
@@ -424,6 +426,7 @@ return [
         return $return;
     },
     "GET /fhir/Media/:uuid" => function ($uuid, HttpRestRequest $request) {
+        RestConfig::request_authorization_check($request, "patients", "demo");
         $return = (new FhirMediaRestController($request))->getOne($uuid, $request->getPatientUUIDString());
         return $return;
     },
@@ -781,6 +784,7 @@ return [
         return $return;
     },
     "GET /fhir/Questionnaire" => function (HttpRestRequest $request) {
+        RestConfig::request_authorization_check($request, "patients", "demo");
         $logger = ServiceContainer::getLogger();
         $fhirQuestionnaireService = new FhirQuestionnaireService();
         $fhirFormService = new FhirQuestionnaireFormService();
@@ -789,12 +793,14 @@ return [
         return $return;
     },
     "GET /fhir/QuestionnaireResponse" => function (HttpRestRequest $request) {
+        RestConfig::request_authorization_check($request, "patients", "demo");
         $fhirQuestionnaireService = new FhirQuestionnaireResponseService();
         $fhirQuestionnaireService->addMappedService(new FhirQuestionnaireResponseFormService());
         $return = (new FhirQuestionnaireResponseRestController($fhirQuestionnaireService))->list($request);
         return $return;
     },
     "GET /fhir/QuestionnaireResponse/:uuid" => function (string $uuid, HttpRestRequest $request) {
+        RestConfig::request_authorization_check($request, "patients", "demo");
         $fhirQuestionnaireService = new FhirQuestionnaireResponseService();
         $fhirQuestionnaireService->addMappedService(new FhirQuestionnaireResponseFormService());
         $return = (new FhirQuestionnaireResponseRestController($fhirQuestionnaireService))->one($request, $uuid);
