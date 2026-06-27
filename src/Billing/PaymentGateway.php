@@ -70,7 +70,8 @@ class PaymentGateway
             $this->card = $card;
             return true;
         } catch (\Throwable $ex) {
-            return $ex->getMessage();
+            error_log('PaymentGateway::setCard error: ' . $ex->getMessage());
+            return 'An error occurred while processing payment card.';
         }
     }
 
@@ -100,7 +101,8 @@ class PaymentGateway
                 return $response->getMessage();
             }
         } catch (\Throwable $ex) {
-            return $ex->getMessage();
+            error_log('PaymentGateway::submitPaymentCard error: ' . $ex->getMessage());
+            return 'An error occurred while processing payment card.';
         }
     }
 
@@ -124,7 +126,8 @@ class PaymentGateway
                 return $response->getMessage();
             }
         } catch (\Throwable $ex) {
-            return $ex->getMessage();
+            error_log('PaymentGateway::submitPaymentToken error: ' . $ex->getMessage());
+            return 'An error occurred while processing payment card.';
         }
     }
 

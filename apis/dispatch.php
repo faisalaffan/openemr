@@ -38,8 +38,8 @@ try {
         header('Content-Type: application/json');
         http_response_code(Response::HTTP_INTERNAL_SERVER_ERROR);
     }
+    error_log('API dispatch error: ' . $e->getMessage());
     die(json_encode([
         'error' => 'An error occurred while processing the request.',
-        'message' => $e->getMessage(),
     ]));
 }
