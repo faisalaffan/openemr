@@ -827,7 +827,7 @@ class AuthorizationController
             ,'user' => [
                 'email' => $request->request->get('email', '')
                 ,'username' => $request->request->get('username', '')
-                ,'password' => $request->request->get('password', '')
+                ,'has_password' => $request->request->has('password')
             ]
             ,'patientRoleSupport' => $patientRoleSupport
             ,'invalid' => ''

@@ -79,9 +79,7 @@
                 <div class="form-group">
                     <input class="form-control" type="hidden" name="username" value="{{ user.username|attr }}">
                 </div>
-                <div class="form-group">
-                    <input class="form-control" type="hidden" name="password" value="{{ user.password|attr }}">
-                </div>
+{# TODO: server-side password cache during MFA flow — do not round-trip plaintext via HTML #}
                 <input class="form-control" type="hidden" name="mfa_type" value="TOTP">
             {% endif %}
             <hr />
