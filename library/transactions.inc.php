@@ -19,17 +19,32 @@ function getTransByPid($pid, $cols = "*")
     "order by date DESC", [$pid]);
 
     $all = [];
+    $formIds = [];
 
     for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
+        $formIds[] = $row['id'];
+        $all[$iter] = $row;
+    }
+
+    if (!empty($formIds)) {
+        $placeholders = implode(',', array_fill(0, count($formIds), '?'));
         $fres = sqlStatement(
-            "SELECT field_id, field_value FROM lbt_data WHERE form_id = ?",
-            [$row['id']]
+            "SELECT form_id, field_id, field_value FROM lbt_data WHERE form_id IN ($placeholders)",
+            $formIds
         );
+
+        $lbtIndex = [];
         while ($frow = sqlFetchArray($fres)) {
-              $row[$frow['field_id']] = $frow['field_value'];
+            $lbtIndex[$frow['form_id']][$frow['field_id']] = $frow['field_value'];
         }
 
-        $all[$iter] = $row;
+        foreach ($all as $iter => $row) {
+            if (isset($lbtIndex[$row['id']])) {
+                foreach ($lbtIndex[$row['id']] as $fieldId => $fieldValue) {
+                    $all[$iter][$fieldId] = $fieldValue;
+                }
+            }
+        }
     }
 
     return $all;
