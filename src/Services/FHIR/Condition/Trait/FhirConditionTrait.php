@@ -128,7 +128,8 @@ trait FhirConditionTrait
                     return true;
                 }
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            error_log('FhirConditionTrait error: ' . $e->getMessage());
         }
         return false;
     }
